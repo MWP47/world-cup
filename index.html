@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="StreamCup - High-performance live sports and football streaming web platform. Watch live matches in HD with community chat.">
+  <title>StreamCup - Live Sports & Football Streaming</title>
+  
+  <!-- CSS Stylesheets -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- FontAwesome Icons for UI -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+  <!-- App Header -->
+  <header>
+    <div class="logo-container">
+      <div class="logo-icon"><i class="fa-solid fa-play"></i></div>
+      <h1 class="logo">Stream<span>Cup</span></h1>
+    </div>
+    
+    <div class="search-container">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" id="search-bar" placeholder="Search matches, leagues, or teams...">
+    </div>
+    
+    <button class="settings-btn" id="open-settings">
+      <i class="fa-solid fa-sliders"></i>
+      Connection Settings
+    </button>
+  </header>
+
+  <!-- Main View -->
+  <main>
+    
+    <!-- Sports Filter Tabs -->
+    <div class="sports-nav-wrapper">
+      <ul class="sports-nav" id="sports-tabs-list">
+        <!-- Will be dynamically populated from Sports API -->
+        <li class="sport-tab active" data-sport-id="all">
+          <i class="fa-solid fa-border-all"></i> All Sports
+        </li>
+        <li class="sport-tab live-tab" data-sport-id="live">
+          <span class="live-dot"></span>Live Matches
+        </li>
+        <li class="sport-tab" data-sport-id="popular">
+          <i class="fa-solid fa-fire"></i> Popular
+        </li>
+      </ul>
+    </div>
+
+    <!-- Theater Mode Section (Active Player + Chat) -->
+    <section class="theater-section" id="player-section" style="display: none;">
+      <!-- Video Player Wrapper -->
+      <div class="video-container">
+        <div class="player-wrapper">
+          <div class="player-placeholder" id="player-placeholder">
+            <i class="fa-solid fa-circle-play"></i>
+            <h2 id="placeholder-title">Select a Match to Watch</h2>
+            <p id="placeholder-desc">Browse the list below and select from any of the available live streams.</p>
+            <div class="select-match-prompt">Ready to stream live games</div>
+          </div>
+          <iframe id="video-iframe" allowfullscreen style="display: none;"></iframe>
+        </div>
+        
+        <!-- Player Controls & Details -->
+        <div class="stream-controls">
+          <div class="stream-meta">
+            <div class="match-details-view">
+              <span class="league-tag" id="player-match-category">Football</span>
+              <h3 id="player-match-title">Loading Match Details...</h3>
+            </div>
+            
+            <div class="stream-selector-container">
+              <span class="stream-selector-label">Available Streams</span>
+              <div class="stream-tabs" id="stream-source-tabs">
+                <!-- Stream tabs generated dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Chat Panel -->
+      <div class="chat-container">
+        <div class="chat-header">
+          <h4><i class="fa-solid fa-comments"></i> Community Chat</h4>
+          <span class="chat-user-count">
+            <span class="pulse-dot"></span>
+            <span id="chat-online-count">12,420</span> online
+          </span>
+        </div>
+        <div class="chat-messages" id="chat-messages-container">
+          <!-- Chat messages appended dynamically -->
+        </div>
+        <div class="chat-input-area">
+          <form class="chat-form" id="chat-form">
+            <input type="text" id="chat-input" placeholder="Send a message..." autocomplete="off">
+            <button type="submit"><i class="fa-solid fa-paper-plane"></i></button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Matches Grid Section -->
+    <section class="matches-section">
+      <div class="section-header">
+        <h2 id="grid-title"><i class="fa-solid fa-circle-dot" style="color: var(--accent-cyan);"></i> Live & Upcoming Streams</h2>
+      </div>
+      
+      <!-- Loading State -->
+      <div class="loading-indicator" id="matches-loading">
+        <div class="spinner"></div>
+        <p>Fetching latest match streams...</p>
+      </div>
+
+      <!-- Error State -->
+      <div class="error-message" id="matches-error" style="display: none;">
+        <i class="fa-solid fa-circle-exclamation" style="font-size: 2.5rem;"></i>
+        <h3>Connection Reset or Blocked</h3>
+        <p id="error-text">The browser was unable to fetch the matches from streamed.pk due to CORS security blocking or network settings.</p>
+        <p style="font-size: 0.85rem; color: var(--text-muted);">
+          <strong>To solve this:</strong> Start your local proxy server by running <code>node proxy.js</code> in your terminal, then open <strong>Connection Settings</strong> in the top-right and turn on "Use Local CORS Proxy".
+        </p>
+        <button class="retry-btn" id="retry-fetch-btn">Retry Connection</button>
+      </div>
+
+      <!-- No Matches State -->
+      <div class="no-matches" id="matches-empty" style="display: none;">
+        <i class="fa-solid fa-circle-question"></i>
+        <h3>No Matches Scheduled</h3>
+        <p>There are currently no active matches for the selected category. Check back later!</p>
+      </div>
+
+      <!-- Grid list -->
+      <div class="matches-grid" id="matches-list-grid">
+        <!-- Dynamic match cards go here -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Connection Settings Modal Overlay -->
+  <div class="settings-modal" id="settings-overlay">
+    <div class="settings-content">
+      <div class="settings-header">
+        <h3>Connection & API Settings</h3>
+        <button class="close-settings" id="close-settings"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="settings-body">
+        <div class="setting-toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">Use Local CORS Proxy</span>
+            <span class="toggle-desc">Routes API requests through local server to bypass CORS.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-proxy">
+            <span class="slider"></span>
+          </label>
+        </div>
+        
+        <div class="setting-group">
+          <label for="setting-api-url">API Endpoint URL</label>
+          <div class="proxy-input-group">
+            <input type="text" id="setting-api-url" placeholder="https://streamed.pk">
+          </div>
+          <p class="toggle-desc" style="margin-top: 4px;">
+            Set this to <code>http://localhost:3000</code> when using the local proxy server (run <code>node proxy.js</code> in the console first).
+          </p>
+        </div>
+
+        <div class="setting-toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-title">Demo Sandbox Mode</span>
+            <span class="toggle-desc">Use premium offline mock data for testing layout features.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-sandbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+        
+        <button class="save-settings-btn" id="save-settings">Save & Apply Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Script -->
+  <script src="app.js"></script>
+</body>
+</html>
